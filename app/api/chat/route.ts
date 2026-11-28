@@ -36,7 +36,7 @@ Rules:
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
         response = await ai.models.generateContent({
-          model: "gemini-3.8-flash",
+          model: "gemini-3.5-flash-lite",
           contents: formattedContents,
           config: {
             systemInstruction: systemPrompt,
