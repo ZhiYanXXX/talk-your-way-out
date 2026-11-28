@@ -197,7 +197,18 @@ export default function Home() {
         }),
       });
 
-      const data = await res.json();
+      const rawText = await res.text();
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error("Server took too long (Timeout). Please click Send again!");
+      }
+
+      if (!res.ok) {
+        throw new Error(data.error || "API Error");
+      }
+
 
       if (!res.ok) {
         throw new Error(data.error || "API Error");

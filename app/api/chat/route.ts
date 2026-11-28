@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI, Type } from "@google/genai";
 
+export const maxDuration = 60;
+
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -29,7 +31,7 @@ Rules:
     }));
 
     let response;
-    const maxRetries = 3;
+    const maxRetries = 2;
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
@@ -55,7 +57,7 @@ Rules:
         const status = (err as { status?: number })?.status;
         if ((status === 503 || status === 429) && attempt < maxRetries) {
           console.warn(`AI 拥堵 (${status})，正在进行第 ${attempt + 1} 次重试...`);
-          await sleep(1000 * attempt);
+          await sleep(500);
           continue;
         }
         throw err;
