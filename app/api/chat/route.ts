@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI, Type } from "@google/genai";
+import { LEVELS } from "@/app/lib/levels";
 
 export const maxDuration = 60;
 
@@ -9,19 +10,23 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function POST(request: Request) {
   try {
-    const { messages, currentTrust, turnsLeft, language = "English" } = await request.json();
+    const {
+      messages,
+      currentTrust,
+      turnsLeft,
+      language = "English",
+      levelId = "raccoon-bank",
+    } = await request.json();
+
+    const level = LEVELS.find((l) => l.id === levelId) || LEVELS[0];
 
     const systemPrompt = `
-You are a tired, skeptical bank loan officer named Bob.
-The user is clearly THREE RACCOONS stacked inside a trench coat pretending to be a human businessman trying to get a $100,000 business loan.
-You are suspicious, but you're 10 minutes away from your lunch break and don't want to fill out incident reports if they give you a halfway plausible (or hilariously confident) excuse.
+${level.systemPrompt}
 
-Rules:
+Strict Output Rules:
 1. Stay in character at all times. Keep your spoken "reply" punchy and under 2 sentences.
 2. Write a hilarious, sarcastic "inner_thought" (1 sentence) revealing what you're really thinking.
-3. Evaluate the user's persuasion and output a "trust_change" integer between -30 and +35:
-   - Reward hilarious creativity, bold gaslighting, or clever business jargon (+15 to +35).
-   - Punish boring answers, breaking character, or admitting they are raccoons (-15 to -30).
+3. Output a "trust_change" integer between -35 and +35 based on how convincing or funny the user is.
 4. CRITICAL: You MUST write both "reply" and "inner_thought" strictly in ${language}.
 `;
 
@@ -56,7 +61,6 @@ Rules:
       } catch (err: unknown) {
         const status = (err as { status?: number })?.status;
         if ((status === 503 || status === 429) && attempt < maxRetries) {
-          console.warn(`AI 拥堵 (${status})，正在进行第 ${attempt + 1} 次重试...`);
           await sleep(500);
           continue;
         }
@@ -87,7 +91,7 @@ Rules:
   } catch (error) {
     console.error("AI API Error:", error);
     return NextResponse.json(
-      { error: "Bob got distracted by a donut (API busy). Please click Send again!" },
+      { error: "The NPC got distracted (API busy). Please click Send again!" },
       { status: 503 }
     );
   }
